@@ -23,6 +23,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   lock. A rejected invocation now changes nothing.
 - Broker: reject a `Content-Length` that is not plain decimal digits. A
   leading plus sign was accepted as a valid length.
+- Broker: refuse IPv6 targets in the special-purpose blocks inside global
+  unicast space: IETF protocol assignments `2001::/23` (Teredo, benchmarking,
+  ORCHID), 6to4 `2002::/16` and documentation `3fff::/20`. Only
+  `2001:db8::/32` was refused, although the guide already listed
+  documentation and benchmark ranges as rejected.
 
 ## [0.5.0] - 2026-11-14
 ### Direction

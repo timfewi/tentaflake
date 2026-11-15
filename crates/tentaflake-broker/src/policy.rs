@@ -107,8 +107,15 @@ fn is_public_v6(ip: Ipv6Addr) -> bool {
     if let Some(mapped) = ip.to_ipv4_mapped() {
         return is_public_v4(mapped);
     }
-    let segments = ip.segments();
-    (segments[0] & 0xe000) == 0x2000 && !(segments[0] == 0x2001 && segments[1] == 0x0db8)
+    let [first, second, ..] = ip.segments();
+    // Global unicast only, without the IANA special-purpose blocks inside it.
+    // The few globally reachable anycast services in 2001::/23 are not
+    // provider endpoints, so that block is refused as a whole.
+    let protocol_assignments = first == 0x2001 && second < 0x0200; // Teredo, benchmarking, ORCHID
+    let six_to_four = first == 0x2002;
+    let documentation =
+        (first == 0x2001 && second == 0x0db8) || (first == 0x3fff && second < 0x1000);
+    (first & 0xe000) == 0x2000 && !protocol_assignments && !six_to_four && !documentation
 }
 
 #[cfg(test)]
@@ -130,6 +137,35 @@ mod tests {
         }
         assert!(is_public_ip("1.1.1.1".parse().unwrap()));
         assert!(is_public_ip("2606:4700:4700::1111".parse().unwrap()));
+    }
+
+    #[test]
+    fn rejects_special_purpose_blocks_inside_global_unicast() {
+        for value in [
+            // IETF protocol assignments: Teredo, benchmarking, ORCHID.
+            "2001::1",
+            "2001:0:a9fe:a9fe::1",
+            "2001:2::1",
+            "2001:10::1",
+            "2001:1ff:ffff::1",
+            // 6to4 carrying the metadata and a loopback IPv4 address.
+            "2002:a9fe:a9fe::1",
+            "2002:7f00:1::1",
+            // Documentation.
+            "3fff::1",
+            "3fff:fff:ffff::1",
+        ] {
+            assert!(!is_public_ip(value.parse().unwrap()), "{value}");
+        }
+        // The neighbouring global unicast space stays reachable.
+        for value in [
+            "2001:200::1",
+            "2001:4860:4860::8888",
+            "2003::1",
+            "3fff:1000::1",
+        ] {
+            assert!(is_public_ip(value.parse().unwrap()), "{value}");
+        }
     }
 
     #[test]

@@ -477,9 +477,10 @@ POST /v1/fetch
 Its body is `{"url":"https://exact-host/path"}`. It requires HTTPS and an
 exact lowercase hostname. Every initial target and redirect is resolved and
 checked again. The broker rejects loopback, private, link-local, metadata,
-CGNAT/Tailnet, multicast, documentation, benchmark, and other non-public IP
-ranges. All DNS answers must be public, and the validated addresses are pinned
-for the request to block rebinding.
+CGNAT/Tailnet, multicast, documentation, benchmark, IPv6 transition (6to4,
+Teredo) and other non-public IP ranges. Only IPv6 global unicast outside the
+IANA special-purpose blocks counts as public. All DNS answers must be public,
+and the validated addresses are pinned for the request to block rebinding.
 
 Responses are bounded by size/time and exact media type. Raw bytes are written
 to a mode-0700 quarantine directory. Returned JSON strips unsafe control
