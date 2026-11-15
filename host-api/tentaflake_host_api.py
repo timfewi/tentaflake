@@ -265,11 +265,13 @@ class Service:
             raise ValueError("Invalid runner inventory")
         for aid, descriptor in self.runners.items():
             if (
-                aid not in self.agents or not self.agents[aid]["runnable"]
+                aid not in self.agents
+                or not self.agents[aid]["runnable"]
                 or self.agents[aid]["runtime"] != "pi-durable"
                 or not isinstance(descriptor, dict)
                 or set(descriptor) != {"socket", "token", "transport"}
-                or descriptor != {
+                or descriptor
+                != {
                     "socket": f"/run/tentaflake-pi-durable/{aid}/control/runner.sock",
                     "token": f"/run/tentaflake-pi-durable/{aid}/api-token",
                     "transport": "runsc-pi-durable-v1",
@@ -293,11 +295,15 @@ class Service:
                     or not 1 <= peer["uid"] <= 4294967294
                     or peer["uid"] in self.peer_grants
                     or not isinstance(peer["agents"], list)
-                    or any(not isinstance(aid, str) or aid not in self.agents for aid in peer["agents"])
+                    or any(
+                        not isinstance(aid, str) or aid not in self.agents
+                        for aid in peer["agents"]
+                    )
                     or len(peer["agents"]) != len(set(peer["agents"]))
                     or not isinstance(peer["permissions"], list)
                     or any(
-                        not isinstance(permission, str) or permission not in PEER_PERMISSIONS
+                        not isinstance(permission, str)
+                        or permission not in PEER_PERMISSIONS
                         for permission in peer["permissions"]
                     )
                     or len(peer["permissions"]) != len(set(peer["permissions"]))
@@ -442,11 +448,15 @@ class Service:
         }
         for capability, permission in permissions.items():
             if capability in result and permission not in grant["permissions"]:
-                result[capability] = [] if isinstance(result[capability], list) else False
+                result[capability] = (
+                    [] if isinstance(result[capability], list) else False
+                )
         if "runner" in result:
             result["runner"] = dict(result["runner"])
             for operation in ("read", "submit", "stop"):
-                result["runner"][operation] &= "run_" + operation in grant["permissions"]
+                result["runner"][operation] &= (
+                    "run_" + operation in grant["permissions"]
+                )
         return result
 
     def info(self, grant=None):
@@ -456,18 +466,23 @@ class Service:
             "backend": self.config["backend"],
             "security_profile": self.config["security_profile"],
             "authorization": {
-                "mode": "exact-peer" if self.peer_grants is not None else "legacy-group",
+                "mode": "exact-peer"
+                if self.peer_grants is not None
+                else "legacy-group",
                 "resource_scoped": self.peer_grants is not None,
             },
-            "capabilities": self.scoped_capabilities({
-                "actions": self.config["allow_actions"],
-                "logs": self.config["allow_logs"],
-                "chat": False,
-                "details": True,
-                "config_proposals": True,
-                "tool_requests": self.config["allow_tool_requests"],
-                "tool_decisions": self.config["allow_tool_decisions"],
-            }, grant),
+            "capabilities": self.scoped_capabilities(
+                {
+                    "actions": self.config["allow_actions"],
+                    "logs": self.config["allow_logs"],
+                    "chat": False,
+                    "details": True,
+                    "config_proposals": True,
+                    "tool_requests": self.config["allow_tool_requests"],
+                    "tool_decisions": self.config["allow_tool_decisions"],
+                },
+                grant,
+            ),
         }
 
     def states(self, agents):
@@ -501,7 +516,8 @@ class Service:
 
     def list_agents(self, grant=None):
         agents = [
-            agent for agent in self.agents.values()
+            agent
+            for agent in self.agents.values()
             if grant is None or agent["id"] in grant["agents"]
         ]
         states = self.states(agents)
@@ -511,18 +527,21 @@ class Service:
                 {key: agent[key] for key in ("id", "name", "runtime", "runnable")}
                 | {
                     "state": states[agent["id"]],
-                    "capabilities": self.scoped_capabilities({
-                        "actions": (
-                            ["start", "stop", "restart"]
-                            if agent["runnable"]
-                            else ["stop"]
-                        )
-                        if self.config["allow_actions"]
-                        else [],
-                        "logs": self.config["allow_logs"],
-                        "chat": False,
-                    }
-                    | self.management_capabilities(agent), grant),
+                    "capabilities": self.scoped_capabilities(
+                        {
+                            "actions": (
+                                ["start", "stop", "restart"]
+                                if agent["runnable"]
+                                else ["stop"]
+                            )
+                            if self.config["allow_actions"]
+                            else [],
+                            "logs": self.config["allow_logs"],
+                            "chat": False,
+                        }
+                        | self.management_capabilities(agent),
+                        grant,
+                    ),
                 }
                 for agent in agents
             ],
@@ -555,12 +574,19 @@ class Service:
             "config_proposals": bool(self.editable_fields(agent)),
             "tool_requests": worker and self.config["allow_tool_requests"],
             "tool_decisions": worker and self.config["allow_tool_decisions"],
-        } | ({"runner": {
-            "read": self.peer_grants is not None,
-            "submit": self.peer_grants is not None,
-            "stop": self.peer_grants is not None,
-            "resource_scoped": True, "transport": "host-api",
-        }} if agent["id"] in self.runners else {})
+        } | (
+            {
+                "runner": {
+                    "read": self.peer_grants is not None,
+                    "submit": self.peer_grants is not None,
+                    "stop": self.peer_grants is not None,
+                    "resource_scoped": True,
+                    "transport": "host-api",
+                }
+            }
+            if agent["id"] in self.runners
+            else {}
+        )
 
     def details(self, agent, grant=None):
         policy = self.policy(agent)
@@ -579,9 +605,12 @@ class Service:
             "policy": policy,
             "editable_fields": (
                 self.editable_fields(agent)
-                if grant is None or "propose" in grant["permissions"] else []
+                if grant is None or "propose" in grant["permissions"]
+                else []
             ),
-            "capabilities": self.scoped_capabilities(self.management_capabilities(agent), grant),
+            "capabilities": self.scoped_capabilities(
+                self.management_capabilities(agent), grant
+            ),
         }
 
     def proposal(self, agent, body):
@@ -1095,29 +1124,53 @@ class Service:
                     os.close(fd)
                     fd = child
                     metadata = os.fstat(fd)
-                    if (not stat.S_ISSOCK(metadata.st_mode) or metadata.st_uid != RUNNER_UID
-                            or metadata.st_gid != RUNNER_UID or stat.S_IMODE(metadata.st_mode) != 0o620):
+                    if (
+                        not stat.S_ISSOCK(metadata.st_mode)
+                        or metadata.st_uid != RUNNER_UID
+                        or metadata.st_gid != RUNNER_UID
+                        or stat.S_IMODE(metadata.st_mode) != 0o620
+                    ):
                         raise APIError("Invalid runner endpoint provenance", 503)
                     result, fd = fd, None
                     # Connect the pinned inode, not a mutable agent-owned basename.
                     return result, f"/proc/self/fd/{result}"
-                child = os.open(part, os.O_NOFOLLOW | (os.O_RDONLY | os.O_NONBLOCK if final else os.O_PATH | os.O_DIRECTORY), dir_fd=fd)
+                child = os.open(
+                    part,
+                    os.O_NOFOLLOW
+                    | (
+                        os.O_RDONLY | os.O_NONBLOCK
+                        if final
+                        else os.O_PATH | os.O_DIRECTORY
+                    ),
+                    dir_fd=fd,
+                )
                 os.close(fd)
                 fd = child
                 metadata = os.fstat(fd)
-                expected_uid = RUNNER_UID if not token and index == len(parts) - 2 else 0
+                expected_uid = (
+                    RUNNER_UID if not token and index == len(parts) - 2 else 0
+                )
                 if metadata.st_uid != expected_uid or metadata.st_mode & 0o022:
                     raise APIError("Invalid runner file provenance", 503)
                 if not final and (
                     (index == 2 and stat.S_IMODE(metadata.st_mode) != 0o700)
-                    or (expected_uid == RUNNER_UID and (
-                        metadata.st_gid != RUNNER_UID or stat.S_IMODE(metadata.st_mode) != 0o710
-                    ))
+                    or (
+                        expected_uid == RUNNER_UID
+                        and (
+                            metadata.st_gid != RUNNER_UID
+                            or stat.S_IMODE(metadata.st_mode) != 0o710
+                        )
+                    )
                 ):
                     raise APIError("Invalid runner directory permissions", 503)
                 if final:
-                    if (not stat.S_ISREG(metadata.st_mode) or metadata.st_nlink != 1 or metadata.st_size != 65
-                            or metadata.st_gid != RUNNER_UID or stat.S_IMODE(metadata.st_mode) != 0o440):
+                    if (
+                        not stat.S_ISREG(metadata.st_mode)
+                        or metadata.st_nlink != 1
+                        or metadata.st_size != 65
+                        or metadata.st_gid != RUNNER_UID
+                        or stat.S_IMODE(metadata.st_mode) != 0o440
+                    ):
                         raise APIError("Invalid runner credential provenance", 503)
                     raw = os.read(fd, 66)
                     if not re.fullmatch(rb"[a-f0-9]{64}\n", raw):
@@ -1134,22 +1187,41 @@ class Service:
             credential = self.runner_file(descriptor["token"], token=True)
             parent, address = self.runner_file(descriptor["socket"])
             with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as connection:
+
                 def remaining():
                     value = deadline - time.monotonic()
                     if value <= 0:
                         raise TimeoutError()
                     connection.settimeout(value)
+
                 remaining()
                 connection.connect(address)
-                _, uid, _ = struct.unpack("iII", connection.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, 12))
-                if descriptor["transport"] != "runsc-pi-durable-v1" or uid != RUNSC_PI_DURABLE_PEER_UID:
+                _, uid, _ = struct.unpack(
+                    "iII",
+                    connection.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, 12),
+                )
+                if (
+                    descriptor["transport"] != "runsc-pi-durable-v1"
+                    or uid != RUNSC_PI_DURABLE_PEER_UID
+                ):
                     raise APIError("Runner peer identity is invalid", 503)
-                data = b"" if body is None else json.dumps(body, ensure_ascii=False, separators=(",", ":")).encode()
+                data = (
+                    b""
+                    if body is None
+                    else json.dumps(
+                        body, ensure_ascii=False, separators=(",", ":")
+                    ).encode()
+                )
                 # HTTP/1.0 requests avoid chunked framing; never redirect or retry.
                 request = (
-                    f"{method} {target} HTTP/1.0\r\nHost: localhost\r\nConnection: close\r\n"
-                    f"Content-Type: application/json\r\nContent-Length: {len(data)}\r\nAuthorization: Bearer "
-                ).encode() + credential + b"\r\n\r\n" + data
+                    (
+                        f"{method} {target} HTTP/1.0\r\nHost: localhost\r\nConnection: close\r\n"
+                        f"Content-Type: application/json\r\nContent-Length: {len(data)}\r\nAuthorization: Bearer "
+                    ).encode()
+                    + credential
+                    + b"\r\n\r\n"
+                    + data
+                )
                 remaining()
                 connection.sendall(request)
                 raw = bytearray()
@@ -1168,15 +1240,38 @@ class Service:
                 for line in lines[1:]:
                     key, value = line.split(":", 1)
                     key = key.lower()
-                    if not re.fullmatch(r"[a-z0-9-]+", key) or key in headers or any(ord(c) < 32 for c in value):
+                    if (
+                        not re.fullmatch(r"[a-z0-9-]+", key)
+                        or key in headers
+                        or any(ord(c) < 32 for c in value)
+                    ):
                         raise APIError("Invalid runner response headers", 502)
                     headers[key] = value.strip()
-                if "transfer-encoding" in headers or status not in {200, 400, 401, 403, 404, 405, 409, 413, 429, 500, 503}:
+                if "transfer-encoding" in headers or status not in {
+                    200,
+                    400,
+                    401,
+                    403,
+                    404,
+                    405,
+                    409,
+                    413,
+                    429,
+                    500,
+                    503,
+                }:
                     raise APIError("Unsupported runner response", 502)
-                if headers.get("content-type", "").split(";")[0] != ("text/event-stream" if events and status == 200 else "application/json"):
+                if headers.get("content-type", "").split(";")[0] != (
+                    "text/event-stream"
+                    if events and status == 200
+                    else "application/json"
+                ):
                     raise APIError("Invalid runner response type", 502)
                 length = headers.get("content-length")
-                if length is not None and (not re.fullmatch(r"[0-9]{1,9}", length) or int(length) > MAX_RESPONSE):
+                if length is not None and (
+                    not re.fullmatch(r"[0-9]{1,9}", length)
+                    or int(length) > MAX_RESPONSE
+                ):
                     raise APIError("Runner response exceeds limit", 502)
                 raw = bytearray()
                 while length is None or len(raw) < int(length):
@@ -1189,23 +1284,42 @@ class Service:
                         raise APIError("Runner response exceeds limit", 502)
                     if events and status == 200 and b"\n\n" in raw:
                         frame = bytes(raw).split(b"\n\n", 1)[0]
-                        return {"events": [decode(line[6:]) for line in frame.splitlines() if line.startswith(b"data: ")]}
+                        return {
+                            "events": [
+                                decode(line[6:])
+                                for line in frame.splitlines()
+                                if line.startswith(b"data: ")
+                            ]
+                        }
                 if length is not None and len(raw) != int(length):
                     raise APIError("Incomplete runner response", 502)
                 value = decode(raw)
                 if not isinstance(value, dict):
                     raise APIError("Invalid runner JSON response", 502)
                 if status != 200:
-                    messages = {400: "Runner rejected request", 401: "Runner authentication failed",
-                                403: "Runner refused operation", 404: "Runner resource not found",
-                                405: "Runner operation unavailable", 409: "Runner request conflict",
-                                413: "Runner request exceeds limit", 429: "Runner capacity reached"}
-                    raise APIError(messages.get(status, "Runner unavailable"), 502 if status in {401, 500} else status)
+                    messages = {
+                        400: "Runner rejected request",
+                        401: "Runner authentication failed",
+                        403: "Runner refused operation",
+                        404: "Runner resource not found",
+                        405: "Runner operation unavailable",
+                        409: "Runner request conflict",
+                        413: "Runner request exceeds limit",
+                        429: "Runner capacity reached",
+                    }
+                    raise APIError(
+                        messages.get(status, "Runner unavailable"),
+                        502 if status in {401, 500} else status,
+                    )
                 return value
         except TimeoutError as exc:
-            raise APIError("Runner deadline exceeded; mutation outcome may be uncertain", 504) from exc
+            raise APIError(
+                "Runner deadline exceeded; mutation outcome may be uncertain", 504
+            ) from exc
         except (OSError, ValueError, UnicodeError) as exc:
-            raise APIError("Runner transport unavailable; mutation outcome may be uncertain", 502) from exc
+            raise APIError(
+                "Runner transport unavailable; mutation outcome may be uncertain", 502
+            ) from exc
         finally:
             if parent is not None:
                 os.close(parent)
@@ -1213,69 +1327,119 @@ class Service:
     def runner_route(self, grant, aid, method, operation, query, body):
         if grant is None or aid not in grant["agents"]:
             raise APIError("Exact agent runner grant required", 403)
-        permission = "run_read" if method == "GET" else "run_stop" if operation.endswith("/stop") else "run_submit"
+        permission = (
+            "run_read"
+            if method == "GET"
+            else "run_stop"
+            if operation.endswith("/stop")
+            else "run_submit"
+        )
         self.require_permission(grant, permission)
         descriptor = self.runners.get(aid)
         if descriptor is None:
             raise APIError("Agent runner is not admitted", 404)
         target = "/v1/" + operation
         if method == "GET":
-            if body is not None or operation == "sessions" or operation.endswith("/stop"):
+            if (
+                body is not None
+                or operation == "sessions"
+                or operation.endswith("/stop")
+            ):
                 raise APIError("Invalid runner read")
             if operation == "runs":
                 values = parse_qs(query, keep_blank_values=True)
-                if set(values) != {"request_id"} or len(values["request_id"]) != 1 or not RUNNER_ID.fullmatch(values["request_id"][0]):
+                if (
+                    set(values) != {"request_id"}
+                    or len(values["request_id"]) != 1
+                    or not RUNNER_ID.fullmatch(values["request_id"][0])
+                ):
                     raise APIError("A single runner request_id is required")
                 target += "?request_id=" + values["request_id"][0]
             elif query:
                 raise APIError("Runner query is not supported")
-            return self.runner_exchange(descriptor, method, target, events=operation.endswith("/events"))
+            return self.runner_exchange(
+                descriptor, method, target, events=operation.endswith("/events")
+            )
         if method != "POST" or query or not isinstance(body, dict):
             raise APIError("Invalid runner mutation")
         try:
-            size = len(json.dumps(body, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode())
+            size = len(
+                json.dumps(
+                    body, ensure_ascii=False, separators=(",", ":"), allow_nan=False
+                ).encode()
+            )
         except (ValueError, UnicodeError) as exc:
             raise APIError("Invalid runner JSON body") from exc
         if size > (70000 if operation == "runs" else MAX_BODY):
             raise APIError("Runner request exceeds limit", 413)
         if operation == "sessions":
-            if set(body) != {"title", "request_id"} or not isinstance(body["title"], str) or len(body["title"]) > 200:
+            if (
+                set(body) != {"title", "request_id"}
+                or not isinstance(body["title"], str)
+                or len(body["title"]) > 200
+            ):
                 raise APIError("Invalid runner session request")
             target = "/api/sessions"
         elif operation == "runs":
-            if (set(body) != {"request_id", "session_id", "input", "context_mode"}
-                    or not isinstance(body["session_id"], str) or not RUNNER_ID.fullmatch(body["session_id"])
-                    or body["context_mode"] != "persistent" or not isinstance(body["input"], str)
-                    or not body["input"].strip() or len(body["input"].encode()) > 65536):
+            if (
+                set(body) != {"request_id", "session_id", "input", "context_mode"}
+                or not isinstance(body["session_id"], str)
+                or not RUNNER_ID.fullmatch(body["session_id"])
+                or body["context_mode"] != "persistent"
+                or not isinstance(body["input"], str)
+                or not body["input"].strip()
+                or len(body["input"].encode()) > 65536
+            ):
                 raise APIError("Invalid persistent run request")
         elif not operation.endswith("/stop") or body:
             raise APIError("Invalid runner mutation")
         rid = operation if operation.endswith("/stop") else body.get("request_id")
-        if not operation.endswith("/stop") and (not isinstance(rid, str) or not RUNNER_ID.fullmatch(rid)):
+        if not operation.endswith("/stop") and (
+            not isinstance(rid, str) or not RUNNER_ID.fullmatch(rid)
+        ):
             raise APIError("Stable runner request_id required")
         identity = json.dumps([aid, operation, rid])
         digest = hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest()
         with self.lock:
-            previous = self.db.execute("SELECT digest,status,response FROM runner_dispatch WHERE identity=?", (identity,)).fetchone()
+            previous = self.db.execute(
+                "SELECT digest,status,response FROM runner_dispatch WHERE identity=?",
+                (identity,),
+            ).fetchone()
             if previous:
                 if previous[0] != digest:
                     raise APIError("Runner request identity conflict", 409)
                 if previous[1] != 200:
                     raise APIError(previous[2], previous[1])
                 return decode(previous[2])
-            if self.db.execute("SELECT COUNT(*) FROM runner_dispatch").fetchone()[0] >= MAX_RECEIPTS:
+            if (
+                self.db.execute("SELECT COUNT(*) FROM runner_dispatch").fetchone()[0]
+                >= MAX_RECEIPTS
+            ):
                 raise APIError("Runner dispatch capacity reached", 503)
-            self.db.execute("INSERT INTO runner_dispatch VALUES (?,?,?,?)",
-                            (identity, digest, 409, "Runner dispatch outcome uncertain; reconcile using the same request_id"))
+            self.db.execute(
+                "INSERT INTO runner_dispatch VALUES (?,?,?,?)",
+                (
+                    identity,
+                    digest,
+                    409,
+                    "Runner dispatch outcome uncertain; reconcile using the same request_id",
+                ),
+            )
         if operation in {"sessions", "runs"}:
             capabilities = self.runner_exchange(descriptor, "GET", "/v1/capabilities")
-            if capabilities.get("available") is not True or not isinstance(capabilities.get("features"), dict) or capabilities["features"].get("runs") is not True:
+            if (
+                capabilities.get("available") is not True
+                or not isinstance(capabilities.get("features"), dict)
+                or capabilities["features"].get("runs") is not True
+            ):
                 raise APIError("Runner submission is unavailable", 409)
         # Never reissue a mutation after uncertainty, even across daemon restarts.
         result = self.runner_exchange(descriptor, method, target, body)
         with self.lock:
-            self.db.execute("UPDATE runner_dispatch SET status=200,response=? WHERE identity=?",
-                            (json.dumps(result), identity))
+            self.db.execute(
+                "UPDATE runner_dispatch SET status=200,response=? WHERE identity=?",
+                (json.dumps(result), identity),
+            )
         return result
 
     def route(self, method, target, body, peer_uid=None):
@@ -1300,7 +1464,9 @@ class Service:
         if runner:
             if path != parsed.path:
                 raise APIError("Encoded runner paths are not accepted")
-            return self.runner_route(grant, runner[1], method, runner[2], parsed.query, body)
+            return self.runner_route(
+                grant, runner[1], method, runner[2], parsed.query, body
+            )
         if method == "GET" and not parsed.query:
             if path == "/v1/info":
                 self.require_permission(grant, "read")
@@ -1388,7 +1554,13 @@ def receive(connection):
         if not re.fullmatch(r"[0-9]{1,6}", length_text):
             raise ValueError("Invalid content length")
         length = int(length_text)
-        maximum = 70000 if re.fullmatch(r"/v1/agents/[A-Za-z0-9][A-Za-z0-9_.-]{0,127}/runner/runs", target) else MAX_BODY
+        maximum = (
+            70000
+            if re.fullmatch(
+                r"/v1/agents/[A-Za-z0-9][A-Za-z0-9_.-]{0,127}/runner/runs", target
+            )
+            else MAX_BODY
+        )
         if length > maximum or len(raw) > length:
             raise APIError("Invalid request body length", 413)
         if (
@@ -1431,11 +1603,14 @@ class Handler(socketserver.BaseRequestHandler):
             peer_uid = None
             if self.server.service.peer_grants is not None:
                 _, peer_uid, _ = struct.unpack(
-                    "iII", self.request.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, 12)
+                    "iII",
+                    self.request.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, 12),
                 )
                 self.server.service.peer_grant(peer_uid)
             method, target, body = receive(self.request)
-            response = self.server.service.route(method, target, body, peer_uid=peer_uid)
+            response = self.server.service.route(
+                method, target, body, peer_uid=peer_uid
+            )
             respond(self.request, 200, response)
         except APIError as exc:
             try:
