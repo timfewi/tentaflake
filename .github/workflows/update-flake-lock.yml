@@ -19,6 +19,12 @@ jobs:
           extra-conf: |
             accept-flake-config = true
 
+      # Requires the repository setting "Allow GitHub Actions to create and
+      # approve pull requests" (Settings > Actions > General > Workflow
+      # permissions). Without it the action still pushes its
+      # `update_flake_lock_action` branch, then fails every run with "GitHub
+      # Actions is not permitted to create or approve pull requests".
+      #
       # Note: PRs opened with the default GITHUB_TOKEN do not trigger other
       # workflows (GitHub's recursive-run prevention), so check.yml will not
       # run on the bot PR. Close/reopen the PR (or push to its branch) to

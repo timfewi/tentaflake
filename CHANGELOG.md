@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Keep NetworkManager off the VM test driver's VLAN in the integration
   fixture. Boot health no longer depends on whether the static address or
   NetworkManager reaches the interface first (#199).
+- Document the repository setting that the weekly `flake.lock` update
+  workflow needs before it can open its pull request.
 ### Fixed
 - Host API: refuse an unparseable request target (for example `//[`) and JSON
   nested past the decoder limit as invalid input. Both were reported as
