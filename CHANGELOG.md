@@ -10,6 +10,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Keep NetworkManager off the VM test driver's VLAN in the integration
   fixture. Boot health no longer depends on whether the static address or
   NetworkManager reaches the interface first (#199).
+### Fixed
+- Host API: refuse an unparseable request target (for example `//[`) and JSON
+  nested past the decoder limit as invalid input. Both were reported as
+  `503 Host API is unavailable`; over-deep worker, runner and diagnostic
+  output now keeps its `502` invalid-data classification.
 
 ## [0.5.0] - 2026-11-14
 ### Direction

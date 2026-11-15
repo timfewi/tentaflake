@@ -896,6 +896,39 @@ else:
         connection.close()
         self.assertEqual(self.mutations(), [])
 
+    def test_unparseable_request_target_is_a_client_error(self):
+        # The URL parser raises on an unbalanced authority bracket. That is the
+        # caller's request, like any other authority form, not a host outage.
+        self.start()
+        for target in (b"//[", b"//[::1/v1/info", b"//]"):
+            with socket.socket(socket.AF_UNIX) as connection:
+                connection.settimeout(5)
+                connection.connect(self.socket)
+                connection.sendall(b"GET " + target + b" HTTP/1.1\r\n\r\n")
+                status, _, rest = connection.recv(4096).partition(b"\r\n")
+                self.assertIn(b" 400 ", status, target)
+                self.assertEqual(
+                    json.loads(rest.split(b"\r\n\r\n", 1)[1]),
+                    {"error": "Invalid request target"},
+                )
+
+    def test_json_nesting_past_the_decoder_limit_is_invalid_input(self):
+        # The decoder reports such nesting as RecursionError, which no caller's
+        # invalid-input handling catches. The largest accepted body reaches it.
+        nested = b"[" * 70000
+        with self.assertRaises(ValueError):
+            api.decode(nested)
+        self.start()
+        with socket.socket(socket.AF_UNIX) as connection:
+            connection.settimeout(5)
+            connection.connect(self.socket)
+            connection.sendall(
+                b"POST /v1/agents/agent-coding/runner/runs HTTP/1.1\r\n"
+                b"Content-Type: application/json\r\nContent-Length: 70000\r\n\r\n"
+                + nested
+            )
+            self.assertIn(b" 400 ", connection.recv(4096).split(b"\r\n")[0])
+
     def test_unicode_logs_stay_within_bridge_response_limit(self):
         journal = Path(self.config["journalctl"])
         journal.write_text(

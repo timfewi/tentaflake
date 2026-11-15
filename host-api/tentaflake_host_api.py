@@ -88,7 +88,12 @@ def decode(raw):
             result[key] = value
         return result
 
-    return json.loads(raw, object_pairs_hook=unique)
+    try:
+        return json.loads(raw, object_pairs_hook=unique)
+    except RecursionError as exc:
+        # Nesting past the interpreter limit is invalid input for every caller,
+        # like any other malformed JSON; it is never a host fault.
+        raise ValueError("JSON nesting exceeds the decoder limit") from exc
 
 
 def nix_string(value):
@@ -1275,7 +1280,11 @@ class Service:
 
     def route(self, method, target, body, peer_uid=None):
         grant = self.peer_grant(peer_uid)
-        parsed = urlsplit(target)
+        try:
+            parsed = urlsplit(target)
+        except ValueError as exc:
+            # An unbalanced authority bracket is refused by the parser itself.
+            raise APIError("Invalid request target") from exc
         path = unquote(parsed.path)
         if (
             parsed.scheme
