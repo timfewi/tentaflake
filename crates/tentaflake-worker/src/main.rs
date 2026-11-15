@@ -190,17 +190,24 @@ fn main() {
     }
 }
 
+const USAGE: &str = "usage: tentaflake-worker --config FILE drain|requests|approve JOB|deny JOB|decide JOB approve|deny --expected-digest SHA256";
+
+/// A queue mutation, decided completely from the arguments.
+enum Mutation {
+    Drain,
+    Approve(String),
+    Deny(String),
+}
+
 fn run() -> Result<()> {
     let mut args = std::env::args().skip(1);
     if args.next().as_deref() != Some("--config") {
-        return Err("usage: tentaflake-worker --config FILE drain|requests|approve JOB|deny JOB|decide JOB approve|deny --expected-digest SHA256".into());
+        return Err(USAGE.into());
     }
     let config_path = args
         .next()
         .ok_or_else(|| "--config requires a path".to_string())?;
-    let command = args
-        .next()
-        .ok_or_else(|| "missing drain, approve, or deny command".to_string())?;
+    let command = args.next().ok_or(USAGE)?;
     let file = File::open(&config_path).map_err(|error| format!("open {config_path}: {error}"))?;
     let config: Config =
         serde_json::from_reader(&file).map_err(|error| format!("parse {config_path}: {error}"))?;
@@ -217,24 +224,25 @@ fn run() -> Result<()> {
     if command == "decide" {
         return review::decide_command(&config, args);
     }
+    // A rejected invocation changes nothing either: refuse a mistyped command
+    // or job ID before adopting the group, creating state or taking the lock.
+    let mutation = match command.as_str() {
+        "drain" => {
+            reject_extra_args(args)?;
+            Mutation::Drain
+        }
+        "approve" => Mutation::Approve(required_job(args)?),
+        "deny" => Mutation::Deny(required_job(args)?),
+        _ => return Err(format!("unknown command: {command}")),
+    };
     enter_worker_group(&config)?;
     ensure_state_layout(&config)?;
     let _queue_lock = queue::lock(&config)?;
 
-    match command.as_str() {
-        "drain" => {
-            reject_extra_args(args)?;
-            drain(&config)
-        }
-        "approve" => {
-            let job = required_job(args)?;
-            approve(&config, &job)
-        }
-        "deny" => {
-            let job = required_job(args)?;
-            deny(&config, &job)
-        }
-        _ => Err(format!("unknown command: {command}")),
+    match mutation {
+        Mutation::Drain => drain(&config),
+        Mutation::Approve(job) => approve(&config, &job),
+        Mutation::Deny(job) => deny(&config, &job),
     }
 }
 

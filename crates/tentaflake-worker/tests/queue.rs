@@ -345,6 +345,28 @@ fn inspection_never_initializes_state_and_only_displays_captured_requests() {
 }
 
 #[test]
+fn rejected_invocations_never_initialize_state() {
+    let f = Fixture::new();
+    fs::remove_dir(f.root.join("state")).unwrap();
+    for (args, expected) in [
+        (&["drian"][..], "unknown command: drian"),
+        (&["drain", "now"][..], "unexpected argument: now"),
+        (&["approve"][..], "missing job id"),
+        (&["deny", "../job_1"][..], "job id must be lowercase ASCII"),
+    ] {
+        let output = f.command(args).output().unwrap();
+        assert_eq!(output.status.code(), Some(1), "{args:?}");
+        let diagnostic = String::from_utf8_lossy(&output.stderr);
+        assert!(diagnostic.contains(expected), "{args:?}: {diagnostic}");
+        assert!(
+            !f.root.join("state").exists(),
+            "{args:?} initialized worker state"
+        );
+    }
+    assert!(!f.root.join("calls").exists());
+}
+
+#[test]
 fn recorded_decisions_keep_a_wakeup_until_the_next_drain() {
     for decision in ["approve", "deny"] {
         let f = Fixture::new();

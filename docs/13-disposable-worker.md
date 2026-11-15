@@ -178,6 +178,8 @@ sudo tentaflake-worker --config \
 The root operator command adopts the worker's declared capsule group before it
 creates a snapshot. Direct approval therefore uses the same read-only snapshot
 permissions as the systemd queue service and does not require `CAP_CHOWN`.
+A mistyped command, a surplus argument or a malformed job ID is refused first:
+the worker then adopts no group, creates no state and takes no lock.
 
 For an operator interface, use the separate JSON commands:
 

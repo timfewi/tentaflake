@@ -18,6 +18,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CLI: report an unknown command or a malformed `agent` action as a usage
   error on machines without generated host inputs, instead of an unreadable
   configuration file.
+- Worker: refuse a mistyped command, a surplus argument or a malformed job ID
+  before adopting the capsule group, creating queue state or taking the queue
+  lock. A rejected invocation now changes nothing.
 
 ## [0.5.0] - 2026-11-14
 ### Direction
