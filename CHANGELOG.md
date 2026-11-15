@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Maintenance
+- Keep NetworkManager off the VM test driver's VLAN in the integration
+  fixture. Boot health no longer depends on whether the static address or
+  NetworkManager reaches the interface first (#199).
 
 ## [0.5.0] - 2026-11-14
 ### Direction

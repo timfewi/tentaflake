@@ -15,6 +15,19 @@
 #   nix build .#checks.x86_64-linux.vm-integration -L
 # TOML imports need lexical packages: node _module.args.pkgs depends on imports.
 { self, pkgs }:
+let
+  # The test driver declares its VLAN interfaces and addresses them statically.
+  # The host module's NetworkManager has no profile for them: left managed, it
+  # starts DHCP on a network without a server, and only the order of two boot
+  # units decides whether NetworkManager-wait-online fails. It keeps the uplink.
+  driverOwnedInterfaces =
+    { config, ... }:
+    {
+      networking.networkmanager.unmanaged = map (name: "interface-name:${name}") (
+        builtins.attrNames config.networking.interfaces
+      );
+    };
+in
 {
   name = "tentaflake-integration";
 
@@ -47,6 +60,7 @@
       {
         imports = [
           self.nixosModules.default
+          driverOwnedInterfaces
         ]
         ++
           (import ../lib/agentsFromData.nix {
@@ -252,6 +266,7 @@
       {
         imports = [
           self.nixosModules.default
+          driverOwnedInterfaces
         ]
         ++
           (import ../lib/agentsFromData.nix {
@@ -427,6 +442,13 @@
         "systemctl --failed --no-legend --plain"
     ).strip()
     assert failed_units == "", f"failed boot units:\n{failed_units}"
+    # Boot health alone depends on unit order. NetworkManager must never hold
+    # the driver's VLAN, whether it would have failed on it or adopted it.
+    for node in [machine, podman]:
+        devices = node.succeed(
+            "nmcli --terse --fields DEVICE,STATE device status"
+        ).splitlines()
+        assert "eth1:unmanaged" in devices, devices
 
     with subtest("generated parent guard refuses unsafe isolated parents before mutation"):
         machine.succeed(
