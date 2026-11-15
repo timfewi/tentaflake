@@ -206,7 +206,15 @@ fn run(mut args: Vec<String>) -> Result<u8, String> {
             print_help();
             return Ok(0);
         }
-        _ => {}
+        // The remaining commands read generated host inputs. A mistyped command
+        // or agent action is a usage error on every machine; a host that has no
+        // configuration yet must not report it as an unreadable file.
+        "agent" => {
+            onboarding::arguments(&args[1..])?;
+        }
+        "status" | "doctor" | "health" | "stats" | "logs" | "restart" | "start" | "stop"
+        | "shell" | "exec" | "ps" | "backup" | "rebuild" | "update" => {}
+        other => return Err(unknown_command(other)),
     }
     let config = load_config()?;
     let agents = load_agents(&config.agents_file)?;
@@ -227,8 +235,12 @@ fn run(mut args: Vec<String>) -> Result<u8, String> {
         "rebuild" => rebuild(&config),
         "update" => update(&config),
         "agent" => onboarding::run(&config, &agents, &args[1..], mode),
-        other => Err(format!("unknown command `{other}`; run `tentaflake help`")),
+        other => Err(unknown_command(other)),
     }
+}
+
+fn unknown_command(command: &str) -> String {
+    format!("unknown command `{command}`; run `tentaflake help`")
 }
 
 fn runtimes(args: &[String], mode: OutputMode) -> Result<u8, String> {

@@ -51,11 +51,12 @@ Do not replace declarative agents with a mandatory runtime, UI or control servic
 - `crates/` owns CLI/broker/worker. Shared Rust packaging in `lib/mkRustPackage.nix`
   includes workspace manifests and selected crate source; root versions and
   image metadata remain authoritative. Keep required root inputs explicit.
-- CLI help/catalog/templates and offline `config validate|normalize|migrate`
-  do not require generated host inputs. Management uses generated
-  host inputs; imports validate via the shared parser/plan, publish stopped
-  additions atomically and never stage, activate or download runtime images.
-  Preserve ordinary Git flake filtering and redact raw Nix source diagnostics.
+- CLI help/catalog/templates, usage errors and offline
+  `config validate|normalize|migrate` do not require generated host inputs.
+  Management uses generated host inputs; imports validate via the shared
+  parser/plan, publish stopped additions atomically and never stage, activate
+  or download runtime images. Preserve ordinary Git flake filtering and redact
+  raw Nix source diagnostics.
 - Editor, Hive Research and speech integrations belong in consumer flakes.
 
 ## Security and state contracts

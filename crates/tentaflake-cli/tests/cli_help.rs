@@ -45,6 +45,49 @@ fn help_works_without_a_valid_host_configuration() {
 }
 
 #[test]
+fn usage_errors_are_reported_without_a_host_configuration() {
+    let missing = std::env::temp_dir().join(format!(
+        "tentaflake-missing-usage-config-{}",
+        std::process::id()
+    ));
+    assert!(!missing.exists());
+    let run = |arguments: &[&str]| {
+        let output = Command::new(env!("CARGO_BIN_EXE_tentaflake"))
+            .args(arguments)
+            .env("TENTAFLAKE_CONFIG", &missing)
+            .output()
+            .unwrap();
+        assert_eq!(output.status.code(), Some(2), "{arguments:?}");
+        assert!(output.stdout.is_empty(), "{arguments:?}");
+        String::from_utf8(output.stderr).unwrap()
+    };
+
+    // A mistyped command or agent action is wrong on every machine.
+    for (arguments, expected) in [
+        (&["runtime"][..], "unknown command `runtime`"),
+        (&["agent"][..], "usage: agent validate|plan|import <file>"),
+        (
+            &["agent", "check", "agent.toml"][..],
+            "unknown agent command",
+        ),
+    ] {
+        let diagnostic = run(arguments);
+        assert!(diagnostic.contains(expected), "{arguments:?}: {diagnostic}");
+    }
+    // Well-formed host commands still name the input they could not read.
+    for arguments in [
+        &["logs", "coding"][..],
+        &["agent", "plan", "agent.toml"][..],
+    ] {
+        let diagnostic = run(arguments);
+        assert!(
+            diagnostic.contains("cannot read") && diagnostic.contains("tentaflake-missing-usage"),
+            "{arguments:?}: {diagnostic}"
+        );
+    }
+}
+
+#[test]
 fn runtime_discovery_is_configuration_free_and_reports_scaffolds() {
     let output = Command::new(env!("CARGO_BIN_EXE_tentaflake"))
         .args(["runtimes", "--json"])

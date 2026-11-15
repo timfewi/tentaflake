@@ -15,6 +15,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   nested past the decoder limit as invalid input. Both were reported as
   `503 Host API is unavailable`; over-deep worker, runner and diagnostic
   output now keeps its `502` invalid-data classification.
+- CLI: report an unknown command or a malformed `agent` action as a usage
+  error on machines without generated host inputs, instead of an unreadable
+  configuration file.
 
 ## [0.5.0] - 2026-11-14
 ### Direction

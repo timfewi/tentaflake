@@ -310,18 +310,24 @@ fn publish(path: &Path, bytes: &[u8], expected: Option<&[u8]>) -> Result<(), Str
     result
 }
 
-pub(super) fn run(
-    config: &Config,
-    agents: &[Agent],
-    args: &[String],
-    mode: OutputMode,
-) -> Result<u8, String> {
+/// Action and input file of the host-bound commands; needs no host input to decide.
+pub(super) fn arguments(args: &[String]) -> Result<(&str, &str), String> {
     let [action, filename] = args else {
         return Err("usage: agent validate|plan|import <file>; use agent template to create a stopped definition".into());
     };
     if !["validate", "plan", "import"].contains(&action.as_str()) {
         return Err("unknown agent command; use template, validate, plan or import".into());
     }
+    Ok((action, filename))
+}
+
+pub(super) fn run(
+    config: &Config,
+    agents: &[Agent],
+    args: &[String],
+    mode: OutputMode,
+) -> Result<u8, String> {
+    let (action, filename) = arguments(args)?;
     let bytes =
         read_optional(Path::new(filename))?.ok_or("onboarding input file does not exist")?;
     let incoming = parse(&bytes)?;
