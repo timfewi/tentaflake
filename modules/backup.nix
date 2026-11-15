@@ -155,7 +155,8 @@ in
         StateDirectory = "tentaflake-backup";
         StateDirectoryMode = "0750";
         RestrictAddressFamilies = [ "AF_UNIX" ];
-        CapabilityBoundingSet = [ ];
+        # An empty list renders no directive at all and keeps every capability.
+        CapabilityBoundingSet = "";
         LockPersonality = true;
         MemoryDenyWriteExecute = true;
         RestrictRealtime = true;

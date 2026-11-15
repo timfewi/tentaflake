@@ -30,6 +30,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   ORCHID), 6to4 `2002::/16` and documentation `3fff::/20`. Only
   `2001:db8::/32` was refused, although the guide already listed
   documentation and benchmark ranges as rejected.
+- Backup: clear the capability bounding set of
+  `tentaflake-backup-success.service`. Its empty list rendered no directive,
+  so the root one-shot kept every capability.
 
 ## [0.5.0] - 2026-11-14
 ### Direction

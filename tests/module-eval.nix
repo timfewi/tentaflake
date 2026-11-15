@@ -1177,6 +1177,9 @@ assert
   backup.config.systemd.services.tentaflake-backup-success.serviceConfig.StateDirectoryMode == "0750";
 assert lib.hasInfix "$STATE_DIRECTORY/last-success"
   backup.config.systemd.services.tentaflake-backup-success.script;
+# The rendered unit must carry the clearing directive, not merely the option.
+assert lib.hasInfix "\nCapabilityBoundingSet=\n"
+  backup.config.systemd.units."tentaflake-backup-success.service".text;
 assert brokerContainer.networks == [ "tf-agent-brokered" ];
 assert
   brokerContainer.environmentFiles == [
