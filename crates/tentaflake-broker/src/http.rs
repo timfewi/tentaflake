@@ -100,9 +100,11 @@ pub fn read_request(
         return Err("transfer encoding is not accepted".into());
     }
     let content_length = match headers.get("content-length") {
-        Some(value) => value
+        // Integer parsing alone would also accept a leading plus sign.
+        Some(value) if value.bytes().all(|byte| byte.is_ascii_digit()) => value
             .parse::<usize>()
             .map_err(|_| "invalid content-length")?,
+        Some(_) => return Err("invalid content-length".into()),
         None => 0,
     };
     if content_length > max_body_bytes {
@@ -253,6 +255,17 @@ mod tests {
             parse(b"POST /v1/fetch HTTP/1.1\r\nHost: local\r\nContent-Length: 2\r\n\r\n{}")
                 .unwrap();
         assert_eq!(request.body, b"{}");
+    }
+
+    #[test]
+    fn rejects_content_length_that_is_not_plain_digits() {
+        for raw in [
+            &b"POST / HTTP/1.1\r\nContent-Length: +2\r\n\r\n{}"[..],
+            b"POST / HTTP/1.1\r\nContent-Length: 0x2\r\n\r\n{}",
+            b"POST / HTTP/1.1\r\nContent-Length:\r\n\r\n",
+        ] {
+            assert_eq!(parse(raw).err().as_deref(), Some("invalid content-length"));
+        }
     }
 
     #[test]

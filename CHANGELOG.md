@@ -21,6 +21,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Worker: refuse a mistyped command, a surplus argument or a malformed job ID
   before adopting the capsule group, creating queue state or taking the queue
   lock. A rejected invocation now changes nothing.
+- Broker: reject a `Content-Length` that is not plain decimal digits. A
+  leading plus sign was accepted as a valid length.
 
 ## [0.5.0] - 2026-11-14
 ### Direction
