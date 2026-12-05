@@ -16,6 +16,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `status --json`, `help`, the contributor dev shell and the host API's
   `GET /v1/info` (`tentaflake_version`) now name the Tentaflake version.
 ### Changed
+- The `tentaflake` CLI keeps `security doctor` manifest parsing and live
+  inspection in `security.rs`, and the CLI and worker keep unit tests in
+  `tests.rs`, instead of single multi-thousand-line `main.rs` files.
 - Shared containment admits replacement OCI runtimes only through the
   reviewed-runtime registry in `lib/reviewedRuntimes.nix`, instead of naming
   the Pi Durable runtime and image selector inside `lib/containerSecurity.nix`.
