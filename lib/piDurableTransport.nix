@@ -8,7 +8,8 @@ let
 in
 rec {
   inherit runtime path;
-  name = "runsc-pi-durable";
+  inherit ((import ./reviewedRuntimes.nix).pi-durable) runtimeName;
+  name = runtimeName;
   version = "runsc-pi-durable-v1";
   containerSupported =
     container:

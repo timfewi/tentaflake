@@ -16,6 +16,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `status --json`, `help`, the contributor dev shell and the host API's
   `GET /v1/info` (`tentaflake_version`) now name the Tentaflake version.
 ### Changed
+- Shared containment admits replacement OCI runtimes only through the
+  reviewed-runtime registry in `lib/reviewedRuntimes.nix`, instead of naming
+  the Pi Durable runtime and image selector inside `lib/containerSecurity.nix`.
+  Admission is unchanged.
 - Adapters and the desired-system schema derive managed container names and
   default state paths from `lib/agentIdentity.nix` instead of repeating
   `/var/lib/tentaflake/agents` and `agent-<name>` literals. Paths are unchanged.

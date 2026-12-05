@@ -1,5 +1,6 @@
 { lib }:
 let
+  reviewedRuntimes = import ./reviewedRuntimes.nix;
   pinnedImage = import ./pinnedImage.nix { inherit lib; };
   isSecure = profile: profile != "dev";
 
@@ -216,7 +217,17 @@ in
         && (reviewedImage.bundle.imageVerificationVersion or null) == 1
         && builtins.isString (reviewedImage.image or null)
         && (reviewedImage.bundle.imageSelector or null) == reviewedImage.image
-        && lib.match "^tentaflake-pi-durable:[0-9a-f]{64}$" reviewedImage.image != null;
+        && reviewedRuntimeNames != [ ];
+      # Reviewed runtimes whose pinned image selector matches this capsule.
+      reviewedRuntimeNames =
+        if builtins.isString (reviewedImage.image or null) then
+          map (entry: entry.runtimeName) (
+            lib.filter (entry: lib.match entry.imagePattern reviewedImage.image != null) (
+              builtins.attrValues reviewedRuntimes
+            )
+          )
+        else
+          [ ];
       effectiveAutomaticStart = automaticStart || (merged.autoStart or false);
       extraOptions = merged.extraOptions or [ ];
       preRunExtraOptions = merged.preRunExtraOptions or [ ];
@@ -273,8 +284,8 @@ in
         {
           assertion =
             runtimeName == (if researchPolicyEnabled then "runsc-research" else "runsc")
-            || (runtimeName == "runsc-pi-durable" && validReviewedImage);
-          message = "tentaflake: secure runtimes require the exact Research grant or reviewed Pi Durable image; ordinary agents must retain stock runsc.";
+            || (validReviewedImage && lib.elem runtimeName reviewedRuntimeNames);
+          message = "tentaflake: secure runtimes require the exact Research grant or a reviewed runtime with its pinned image; ordinary agents must retain stock runsc.";
         }
         {
           assertion = !(merged.privileged or false);
