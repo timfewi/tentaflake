@@ -91,8 +91,8 @@ let
       stateDir ? hostIdentity.stateDir name,
 
       # User / group
-      user ? "agent-${name}",
-      group ? "agent-${name}",
+      user ? hostIdentity.container name,
+      group ? hostIdentity.container name,
       uid ? null,
       gid ? null,
 

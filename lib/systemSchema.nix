@@ -4,6 +4,7 @@ data:
 let
   schema = builtins.fromJSON (builtins.readFile ../schema/system-v1.json);
   catalog = builtins.fromJSON (builtins.readFile ../adapters/catalog.json);
+  hostIdentity = import ./agentIdentity.nix;
   fail = message: throw "tentaflake desired system: ${message}";
   # These adapters accept declaration intent only; the host adapter still
   # requires its exact policy before publishing a runnable container.
@@ -32,8 +33,8 @@ let
     value:
     let
       suffix =
-        if lib.hasPrefix "/var/lib/tentaflake/agents/" value then
-          lib.removeSuffix "/workspace" (lib.removePrefix "/var/lib/tentaflake/agents/" value)
+        if lib.hasPrefix "${hostIdentity.stateRoot}/" value then
+          lib.removeSuffix "/workspace" (lib.removePrefix "${hostIdentity.stateRoot}/" value)
         else if lib.hasPrefix "/var/lib/tentaflake-broker-llm-agent-" value then
           lib.removePrefix "/var/lib/tentaflake-broker-llm-agent-" value
         else
@@ -140,7 +141,7 @@ let
   names = map (entry: entry.name) checkedAgents;
   agentsById = builtins.listToAttrs (
     map (entry: {
-      name = "agent-${entry.name}";
+      name = hostIdentity.container entry.name;
       value = entry;
     }) checkedAgents
   );
