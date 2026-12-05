@@ -3,6 +3,7 @@
 { pkgs, lib, ... }:
 let
   toolPolicy = import ../lib/piDurableTools.nix { inherit lib; };
+  hostIdentity = import ../lib/agentIdentity.nix;
   runtimePolicy =
     config:
     {
@@ -31,8 +32,8 @@ let
   admitted =
     config: args:
     let
-      container = "agent-${args.name}";
-      root = args.stateDir or "/var/lib/tentaflake/agents/${args.name}";
+      container = hostIdentity.container args.name;
+      root = args.stateDir or (hostIdentity.stateDir args.name);
       broker = lib.attrByPath [ "tentaflake" "broker" "agents" container ] null config;
       worker = lib.attrByPath [ "tentaflake" "worker" "agents" container ] null config;
       quota = lib.attrByPath [ "tentaflake" "workspaceQuota" "agents" container ] null config;
@@ -117,7 +118,7 @@ scaffold
     args: backend:
     (scaffold.metadata args backend)
     // {
-      stateStorage = "${args.stateDir or "/var/lib/tentaflake/agents/${args.name}"}/state";
+      stateStorage = "${args.stateDir or (hostIdentity.stateDir args.name)}/state";
       tools = toolPolicy.select (args.tools or toolPolicy.supported);
     };
   research = scaffold.preset.research // {
@@ -145,7 +146,7 @@ scaffold
     {
       name,
       autoStart ? false,
-      stateDir ? "/var/lib/tentaflake/agents/${name}",
+      stateDir ? hostIdentity.stateDir name,
       tools ? toolPolicy.supported,
       settings ? { },
     }@args:
@@ -162,7 +163,7 @@ scaffold
       let
         accepted = admitted config args;
         runtimeEnabled = lib.attrByPath [ "tentaflake" "piDurableRuntime" "enable" ] false config;
-        container = "agent-${name}";
+        container = hostIdentity.container name;
         configured =
           lib.attrByPath [ "tentaflake" "broker" "agents" container "enable" ] false config
           || lib.attrByPath [ "tentaflake" "worker" "agents" container "enable" ] false config

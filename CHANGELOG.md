@@ -16,6 +16,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `status --json`, `help`, the contributor dev shell and the host API's
   `GET /v1/info` (`tentaflake_version`) now name the Tentaflake version.
 ### Changed
+- Adapters and the desired-system schema derive managed container names and
+  default state paths from `lib/agentIdentity.nix` instead of repeating
+  `/var/lib/tentaflake/agents` and `agent-<name>` literals. Paths are unchanged.
 - Pi Durable now builds the Pi 1.5.2 SDK and model catalog, including
   `gpt-6-luna` and `gpt-6.1-terra` for OpenAI Responses. Startup refusals
   identify failed checks such as the Research handshake in the unit journal.
