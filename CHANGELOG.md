@@ -6,6 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Deprecated
+- The repository is archived and no longer maintained. The README marks it
+  as unsuitable for production and names known unfixed defects.
 ### Fixed
 - The balanced Hermes adapter runs the pinned gateway as the capsule user
   and configures terminal chat to use the agent's LLM broker and allowed model.

@@ -1,5 +1,12 @@
 # Tentaflake
 
+> [!WARNING]
+> **Archived (December 2026).** Tentaflake is no longer maintained. Runtime
+> pins, nixpkgs and dependencies are outdated, and known defects remain
+> unfixed. These include the broker's provider-operation ledger, which never
+> rotates, and an incomplete worker crash-recovery path. Do not use Tentaflake
+> in production. The code stays available for reference under the MIT license.
+
 [![Typing a preconfigured tentaflake.toml in a Neovim-style editor with Cascadia Mono](public/tentaflake-overview.svg)](https://tentaflake.dev/#overview-animation)
 
 A runtime-agnostic NixOS flake template for isolated AI agents on one host.
